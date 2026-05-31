@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Craps — Real Layout + Live Walkthrough</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0b6b3a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Craps" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<style>
+  :root{
+    --felt:#0b6b3a; --felt2:#064d2a; --feltdk:#053d22;
+    --line:#f2e8c0; --gold:#e8c66a; --red:#c8102e; --ok:#2ecc71; --bad:#e74c3c; --rail:#3a2417;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#100d0b;color:#eee;}
+  .wrap{max-width:1280px;margin:0 auto;padding:14px;}
+  h1{font-size:20px;margin:2px 0;}
+  .sub{color:#9a9a9a;font-size:13px;margin:0 0 10px;}
+  .topbtns{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+  .layout{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start;}
+  @media(max-width:980px){.layout{grid-template-columns:1fr;}}
+  button{font-family:inherit;font-weight:700;border:none;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px;}
+  .primary{background:var(--gold);color:#1a1208;} .primary:hover{filter:brightness(1.08);}
+  .roll{background:var(--red);color:#fff;font-size:16px;padding:12px 26px;} .roll:hover{filter:brightness(1.1);}
+  .ghost{background:#2a2a2a;color:#ddd;} .ghost:hover{background:#3a3a3a;}
+
+  /* pit + crew */
+  .pit{background:var(--rail);border:7px solid #5a3a24;border-radius:120px/60px;padding:8px 18px;box-shadow:0 12px 50px rgba(0,0,0,.6);}
+  .crew{display:flex;justify-content:center;gap:7px;align-items:center;padding:5px 0;flex-wrap:wrap;}
+  .badge{font-size:10px;font-weight:800;letter-spacing:.4px;padding:3px 7px;border-radius:6px;background:#241712;color:#d9b48a;border:1px solid #5a3a24;}
+  .cl{background:#2b1d14;color:var(--gold);border:1px solid var(--gold);}
+  .you{background:var(--gold);color:#241712;}
+  .badge.player{transition:.15s;}
+  .badge.player.shooting{background:var(--gold);color:#241712;box-shadow:0 0 12px 2px rgba(232,198,106,.9);transform:scale(1.06);}
+  .log .cheer{color:#ffd56b;} .log .groan{color:#ff9d9d;}
+
+  /* authentic felt */
+  .felt{background:radial-gradient(ellipse at 60% 40%,var(--felt),var(--felt2) 70%,var(--feltdk));
+        border:3px solid var(--line);border-radius:10px;padding:10px;
+        display:grid;grid-template-columns:200px 1fr;gap:8px;}
+  .props{border:2px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:5px;background:rgba(0,0,0,.10);}
+  .props .ttl{font-size:9px;letter-spacing:1px;color:var(--gold);text-align:center;font-weight:800;}
+  .hardgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  .main{display:flex;flex-direction:column;gap:7px;}
+  .numbers{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+
+  .z{border:2px solid var(--line);border-radius:7px;text-align:center;cursor:pointer;position:relative;user-select:none;color:var(--line);transition:.1s;padding:6px 4px;}
+  .z:hover{background:rgba(255,255,255,.10);}
+  .z .lab{font-weight:800;font-size:12px;letter-spacing:.3px;}
+  .z .pay{font-size:9px;opacity:.7;line-height:1.2;}
+  .z .amt{position:absolute;top:3px;right:5px;font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:9px;padding:0 5px;}
+  .z.off{opacity:.38;} .z.prop{min-height:34px;font-size:11px;}
+  .num{min-height:58px;}
+  .num .n{font-size:22px;font-weight:900;}
+  .num.point{box-shadow:0 0 0 3px var(--gold) inset;}
+  .puck{position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;padding:2px 9px;border-radius:11px;border:2px solid #000;background:#fff;color:#000;box-shadow:0 0 10px 2px rgba(255,255,255,.55);animation:pulse 1.4s infinite;letter-spacing:.5px;}
+  .tag{font-size:9px;font-weight:800;border-radius:7px;padding:0 4px;display:inline-block;margin-top:1px;}
+  .tag.place{background:#d6a400;color:#000;} .tag.come{background:#7d3cb5;color:#fff;} .tag.dc{background:#444;color:#fff;}
+  .come{min-height:60px;display:flex;align-items:center;justify-content:center;}
+  .field{min-height:42px;}
+  .passrow{display:grid;grid-template-columns:1fr 86px;gap:7px;}
+  .pass{min-height:46px;background:rgba(244,232,192,.07);}
+  .pass .lab{font-size:15px;letter-spacing:2px;color:#fff;}
+  .dpbar{min-height:30px;}
+  .row2{display:grid;grid-template-columns:120px 1fr;gap:7px;}
+  .odds{min-height:46px;background:rgba(232,198,106,.10);}
+
+  .dicebar{display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap;}
+  .die{width:44px;height:44px;background:#fff;border-radius:8px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;box-shadow:0 2px 6px rgba(0,0,0,.4);}
+  .pip{width:7px;height:7px;border-radius:50%;background:#111;align-self:center;justify-self:center;}
+  .pip.hide{visibility:hidden;}
+
+  .panel{background:#1c1a18;border:1px solid #333;border-radius:12px;padding:14px;}
+  .bank{font-size:30px;font-weight:900;color:var(--ok);} .bank.low{color:var(--bad);}
+  .chips{display:flex;gap:8px;margin:10px 0;}
+  .chip-btn{flex:1;border:3px solid #fff;border-radius:50%;width:48px;height:48px;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;}
+  .c1{background:#e8e8e8;color:#222;border-color:#999;} .c5{background:var(--red);} .c25{background:#1e8c4c;} .c100{background:#222;}
+  .sel{outline:4px solid var(--gold);outline-offset:2px;}
+  .hint{background:#2b2a14;border-left:4px solid var(--gold);padding:8px 10px;border-radius:6px;font-size:12.5px;margin:10px 0;color:#f0e6b8;min-height:34px;}
+  .log{font-size:11.5px;line-height:1.5;max-height:210px;overflow:auto;background:#111;border-radius:8px;padding:8px;}
+  .log .win{color:var(--ok);} .log .lose{color:var(--bad);} .log .call{color:var(--gold);font-weight:700;}
+  .log .why{color:#7fc4ff;font-style:italic;display:block;margin:2px 0 4px;}
+  .note{font-size:10.5px;color:#888;margin-top:8px;line-height:1.4;}
+
+  /* guided tour */
+  #tour{position:fixed;inset:0;z-index:9000;display:none;pointer-events:none;}
+  #spot{position:fixed;border:3px solid var(--gold);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.72);transition:all .25s ease;}
+  #tip{position:fixed;max-width:330px;background:#1c1a18;border:2px solid var(--gold);border-radius:12px;padding:15px;pointer-events:auto;box-shadow:0 10px 36px rgba(0,0,0,.7);}
+  #tip h3{margin:0 0 6px;color:var(--gold);font-size:16px;} #tip p{margin:0 0 12px;font-size:13.5px;line-height:1.55;}
+  #tip .ctl{display:flex;justify-content:space-between;align-items:center;}
+  #tip .prog{font-size:11px;color:#888;}
+  .youmove{display:inline-block;background:var(--gold);color:#1a1208;font-weight:800;font-size:12px;padding:4px 9px;border-radius:7px;animation:pulse 1s infinite;}
+  @keyframes pulse{50%{opacity:.55;}}
+  /* trainer coach */
+  #coachBar{display:none;background:linear-gradient(90deg,#13351f,#0e2a18);border:2px solid var(--gold);border-radius:10px;padding:11px 15px;margin-bottom:10px;}
+  #coachBar .ctop{font-size:16px;font-weight:800;color:#fdf3c8;}
+  #coachBar .cwarn{font-size:12.5px;color:#ffcf9a;margin-top:5px;}
+  #coachBar .cstat{font-size:12px;color:#9fd9b0;margin-top:5px;}
+  #coachRing{position:fixed;border:3px solid var(--gold);border-radius:10px;box-shadow:0 0 18px 5px rgba(232,198,106,.75);pointer-events:none;z-index:8000;display:none;transition:all .18s;animation:pulse 1.3s infinite;}
+  /* welcome overlay (first-time funnel) */
+  #welcome{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9500;align-items:center;justify-content:center;padding:18px;}
+  #welcome.open{display:flex;}
+  #welcome .card{background:#1c1a18;border:2px solid var(--gold);border-radius:14px;padding:22px 22px 18px;max-width:430px;width:100%;box-shadow:0 12px 50px rgba(0,0,0,.7);}
+  #welcome h2{margin:0 0 8px;color:var(--gold);font-size:20px;}
+  #welcome p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#eee;}
+  #welcome .mt{font-size:12.5px;color:#9fd9b0;margin:0 0 14px;}
+  #welcome .big{font-size:16px;padding:13px 18px;width:100%;margin:0 0 8px;}
+  #welcome .ghost{width:100%;}
+  #welcome .tiny{font-size:11px;color:#888;margin-top:10px;text-align:center;}
+  /* ---- mobile (placed last so it overrides the base felt grid) ---- */
+  @media(max-width:760px){
+    .wrap{padding:8px;}
+    .pit{padding:6px 8px;border-width:5px;border-radius:60px/34px;}
+    .felt{grid-template-columns:1fr;padding:7px;}   /* stack: table first, sucker props below */
+    .main{order:1;} .props{order:2;}
+    .numbers{gap:4px;} .num{min-height:46px;} .num .n{font-size:17px;}
+    .z .pay{font-size:8px;line-height:1.15;}
+    .row2{grid-template-columns:84px 1fr;} .passrow{grid-template-columns:1fr 70px;}
+    .badge{font-size:9px;padding:2px 5px;}
+    #coachBar .ctop{font-size:14px;}
+    .topbtns button{font-size:12px;padding:8px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎲 Craps — Real Layout</h1>
+  <p class="sub">Mirrored-style felt with the real center prop bets. Click <b>Start Walkthrough</b> for a live guided lesson, or just play.</p>
+  <div class="topbtns">
+    <button class="primary" id="startTour">▶ Start Live Walkthrough</button>
+    <button class="primary" id="startTrainer">🎓 Trainer Mode</button>
+    <button class="ghost" id="toggleLife">👥 Players: ON</button>
+    <button class="ghost" id="rebuy">Rebuy $300 / Reset</button>
+  </div>
+  <div id="coachBar"></div>
+
+  <div class="layout">
+    <div>
+      <div class="pit">
+        <div class="crew">
+          <span class="badge player" data-name="Dana">DANA</span>
+          <span class="badge player" data-name="Marcus">MARCUS</span>
+          <span class="badge player" data-name="Rosa">ROSA</span>
+          <span class="badge cl" id="bk-stick">STICKMAN 🥢</span>
+          <span class="badge player" data-name="Vince">VINCE</span>
+          <span class="badge player" data-name="Priya">PRIYA</span>
+          <span class="badge player" data-name="Lou">LOU</span>
+        </div>
+
+        <div class="felt" id="felt">
+          <!-- CENTER PROPOSITION SECTION (the middle of a real table) -->
+          <div class="props" id="props">
+            <div class="ttl">PROPOSITION (worst odds)</div>
+            <div class="hardgrid">
+              <div class="z prop" data-bet="hard4"><div class="lab">HARD 4</div><div class="pay">7:1</div><span class="amt" style="display:none"></span></div>
+              <div class="z prop" data-bet="hard10"><div class="lab">HARD 10</div><div class="pay">7:1</div><span class="amt" style="display:none"></span></div>
+              <div class="z prop" data-bet="hard6"><div class="lab">HARD 6</div><div class="pay">9:1</div><span class="amt" style="display:none"></span></div>
+              <div class="z prop" data-bet="hard8"><div class="lab">HARD 8</div><div class="pay">9:1</div><span class="amt" style="display:none"></span></div>
+            </div>
+            <div class="z prop" data-bet="anyseven"><div class="lab">ANY SEVEN</div><div class="pay">4:1</div><span class="amt" style="display:none"></span></div>
+            <div class="z prop" data-bet="anycraps"><div class="lab">ANY CRAPS</div><div class="pay">7:1</div><span class="amt" style="display:none"></span></div>
+            <div class="hardgrid">
+              <div class="z prop" data-bet="two"><div class="lab">2</div><div class="pay">30:1</div><span class="amt" style="display:none"></span></div>
+              <div class="z prop" data-bet="twelve"><div class="lab">12</div><div class="pay">30:1</div><span class="amt" style="display:none"></span></div>
+              <div class="z prop" data-bet="three"><div class="lab">3</div><div class="pay">15:1</div><span class="amt" style="display:none"></span></div>
+              <div class="z prop" data-bet="eleven"><div class="lab">YO 11</div><div class="pay">15:1</div><span class="amt" style="display:none"></span></div>
+            </div>
+          </div>
+
+          <!-- PLAYER END (mirrored on the other side of a real table) -->
+          <div class="main">
+            <div class="numbers" id="numbers"></div>
+
+            <div class="row2">
+              <div class="z" data-bet="dontcome"><div class="lab">DON'T COME</div><div class="pay">bar 12</div><span class="amt" style="display:none"></span></div>
+              <div class="z come" data-bet="come"><div class="lab">C O M E</div><span class="amt" style="display:none"></span></div>
+            </div>
+
+            <div class="z field" data-bet="field"><div class="lab">FIELD</div><div class="pay">2 · 3 · 4 · 9 · 10 · 11 · 12 &nbsp;|&nbsp; 2 pays 2:1, 12 pays 3:1</div><span class="amt" style="display:none"></span></div>
+
+            <div class="z dpbar" data-bet="dontpass"><div class="lab">DON'T PASS BAR</div><div class="pay">the dark side · even money · bar 12</div><span class="amt" style="display:none"></span></div>
+
+            <div class="passrow">
+              <div class="z pass" data-bet="pass"><div class="lab">PASS&nbsp;&nbsp;LINE</div><div class="pay">even money · bet on the come-out</div><span class="amt" style="display:none"></span></div>
+              <div class="z odds" id="oddsZone" data-bet="odds"><div class="lab">ODDS</div><div class="pay">behind line · 0% edge</div><span class="amt" style="display:none"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="crew">
+          <span class="badge cl" id="bk-dl">DEALER</span>
+          <span class="badge cl" id="bk-box">BOXMAN 🪑</span>
+          <span class="badge cl" id="bk-dr">DEALER</span>
+          <span class="badge player you" id="bk-you" data-name="You">YOU</span>
+          <span class="badge player" data-name="Trish">TRISH</span>
+          <span class="badge player" data-name="Hank">HANK</span>
+          <span class="badge player" data-name="Mei">MEI</span>
+        </div>
+      </div>
+
+      <div class="dicebar">
+        <div class="die" id="die1"></div><div class="die" id="die2"></div>
+        <button class="roll" id="rollBtn">🎲 Roll</button>
+        <button class="ghost" id="clearBtn">Clear removable bets</button>
+        <span id="rollTxt" style="font-weight:800;font-size:18px;"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div>Bankroll <span style="font-size:11px;color:#888;font-weight:400">(chips in your rack)</span></div><div class="bank" id="bank">$300</div>
+      <div style="font-size:12px;color:#999;">On table <span style="color:#666">(live bets)</span>: <span id="ontable">$0</span></div>
+      <div style="margin-top:10px;font-size:12px;color:#aaa;">Bet size: <span id="chipLbl" style="color:#fff;font-weight:800">$5</span> <span style="font-size:11px;color:#666;">— tap a chip to change</span></div>
+      <div class="chips" id="chips">
+        <div class="chip-btn c1" data-v="1">$1</div>
+        <div class="chip-btn c5 sel" data-v="5">$5</div>
+        <div class="chip-btn c25" data-v="25">$25</div>
+        <div class="chip-btn c100" data-v="100">$100</div>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="log" id="log"></div>
+      <p class="note">Click a number box to <b>Place</b> it (4/10→9:5, 5/9→7:5, 6/8→7:6). <b>Real-table behavior:</b> your Pass Line and Place bets <b>stay up after a win</b> — only the winnings go to your rack, the chip rides (you don't re-bet). Odds and Come bets are returned on a win, so you re-lay those. "Bankroll" = chips in your rack; "On table" = chips out on live bets. (Come/don't-come odds and table odds-caps are left out to keep it learnable.)</p>
+    </div>
+  </div>
+</div>
+
+<!-- tour overlay + trainer ring -->
+<div id="tour"><div id="spot"></div><div id="tip"></div></div>
+<div id="coachRing"></div>
+
+<!-- first-time welcome -->
+<div id="welcome">
+  <div class="card">
+    <h2>👋 First time? Start here.</h2>
+    <p>Real table layout, real rules, real bet behavior. Built so you can walk up to your first live craps table and play <b>like you've been there before</b>.</p>
+    <p class="mt">📱 On a phone? <b>Turn it sideways</b> for the full-table view.</p>
+    <button class="primary big" id="welcomeTour">▶ Take the 3-minute walkthrough</button>
+    <button class="ghost" id="welcomeSkip">Skip — just let me play</button>
+    <div class="tiny">Shown once. You can run the walkthrough anytime.</div>
+  </div>
+</div>
+
+<script>
+const PTS=[4,5,6,8,9,10];
+const NUMS=[4,5,6,8,9,10];
+const fresh=()=>({pass:0,passOdds:0,dontpass:0,field:0,
+  place:{4:0,5:0,6:0,8:0,9:0,10:0},
+  comePending:0,comePoints:{4:0,5:0,6:0,8:0,9:0,10:0},
+  dontComePending:0,dontComePoints:{4:0,5:0,6:0,8:0,9:0,10:0},
+  hard:{4:0,6:0,8:0,10:0},anyseven:0,anycraps:0,two:0,three:0,eleven:0,twelve:0});
+const state={bank:300,chip:5,phase:'comeout',point:null,rolls:0,bets:fresh(),shooterIdx:0,life:true};
+
+// ---- table life: other players + shooter rotation ----
+const PLAYERS=['You','Trish','Hank','Mei','Lou','Priya','Vince','Rosa','Marcus','Dana']; // dice rotate clockwise
+const NAMES_AI=PLAYERS.filter(n=>n!=='You');
+const CHEERS=['Yeah! Pay the line!','Let it ride!','Big money, baby!','That\'s a winner!','Press it up!','Dealers, take a hard-way!'];
+const GROANS=['Aw, cold dice.','There goes the rack.','C\'mon, next shooter.','Ice cold.','Brutal, man.'];
+const FLAVOR=['backs it with odds.','loads up the 6 and 8.','tosses the dealers a buck.','presses the bet.','colors up a little.'];
+function shooter(){return PLAYERS[state.shooterIdx];}
+function isYourTurn(){return state.shooterIdx===0;}
+function advanceShooter(){if(state.life)state.shooterIdx=(state.shooterIdx+1)%PLAYERS.length;}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function react(kind){
+  if(!state.life)return;
+  if(kind==='cheer')log(`👥 <span class="cheer">${rnd(NAMES_AI)}: “${rnd(CHEERS)}” 🎉</span>`);
+  else if(kind==='groan')log(`👥 <span class="groan">${rnd(NAMES_AI)}: “${rnd(GROANS)}” 😖</span>`);
+  else if(kind==='flavor'&&Math.random()<0.6)log(`👥 <span class="cheer">${rnd(NAMES_AI)} ${rnd(FLAVOR)}</span>`);
+}
+function renderShooter(){
+  document.querySelectorAll('.badge.player').forEach(el=>{
+    const nm=el.dataset.name, on=state.life&&nm===shooter();
+    el.classList.toggle('shooting',on);
+    el.textContent=(on?'🎲 ':'')+(nm==='You'?'YOU':nm.toUpperCase());
+  });
+}
+
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+n;
+function log(html,cls=''){const l=$('log');l.innerHTML=`<div class="${cls}">${html}</div>`+l.innerHTML;}
+function call(t){log('🥢 <span class="call">'+t+'</span>');}
+function why(t){log('<span class="why">ℹ '+t+'</span>');}
+
+// rigged dice for the walkthrough only (empty queue = real random)
+const _r=Math.random; window.__diceQ=[];
+Math.random=()=> (window.__diceQ.length? window.__diceQ.shift() : _r());
+function rig(a,b){window.__diceQ=[(a-0.5)/6,(b-0.5)/6];}
+
+function onTable(){const b=state.bets;let t=b.pass+b.passOdds+b.dontpass+b.field+b.comePending+b.dontComePending
+  +b.anyseven+b.anycraps+b.two+b.three+b.eleven+b.twelve;
+  for(const n of NUMS)t+=b.place[n]+b.comePoints[n]+b.dontComePoints[n];
+  for(const n of [4,6,8,10])t+=b.hard[n];return t;}
+
+// ---- placing ----
+function reason(bet){
+  if(state.chip>state.bank)return 'Not enough bankroll for that chip.';
+  if((bet==='pass'||bet==='dontpass')&&state.phase!=='comeout')return 'Pass / Don\'t Pass go down on the COME-OUT (puck OFF).';
+  if(bet==='odds'&&(state.phase!=='point'||state.bets.pass===0))return 'Odds need a Pass Line bet with the point on.';
+  if((bet==='come'||bet==='dontcome')&&state.phase!=='point')return 'Come / Don\'t Come are for the POINT phase (puck ON).';
+  return null;
+}
+function place(bet){
+  const why=reason(bet); if(why){call(why);return;}
+  const v=state.chip,b=state.bets; state.bank-=v;
+  if(bet==='odds')b.passOdds+=v;
+  else if(bet==='come')b.comePending+=v;
+  else if(bet==='dontcome')b.dontComePending+=v;
+  else if(bet.startsWith('place'))b.place[+bet.slice(5)]+=v;
+  else if(bet.startsWith('hard'))b.hard[+bet.slice(4)]+=v;
+  else b[bet]+=v;
+  render(); afterAction();
+}
+function clearBets(){const b=state.bets;
+  let r=b.field+b.comePending+b.dontComePending+b.passOdds+b.anyseven+b.anycraps+b.two+b.three+b.eleven+b.twelve;
+  for(const n of NUMS)r+=b.place[n];for(const n of [4,6,8,10])r+=b.hard[n];
+  if(state.phase==='comeout')r+=b.pass+b.dontpass;
+  if(r===0){call('Nothing removable.');return;}
+  state.bank+=r;b.field=b.comePending=b.dontComePending=b.passOdds=b.anyseven=b.anycraps=b.two=b.three=b.eleven=b.twelve=0;
+  for(const n of NUMS)b.place[n]=0;for(const n of [4,6,8,10])b.hard[n]=0;
+  if(state.phase==='comeout'){b.pass=0;b.dontpass=0;}render();}
+
+// ---- payouts ----
+function pay(stake,nu,de){state.bank+=stake+Math.floor(stake*nu/de);}      // bet comes DOWN: stake + winnings returned
+function payWin(stake,nu,de){state.bank+=Math.floor(stake*nu/de);}          // bet RIDES: only winnings paid, stake stays on the felt
+function oddsRatio(p){return (p===4||p===10)?[2,1]:(p===5||p===9)?[3,2]:[6,5];}
+function placeR(n){return (n===6||n===8)?[7,6]:(n===5||n===9)?[7,5]:[9,5];}
+function oneRoll(key,win,nu,de,name){const b=state.bets;if(b[key]>0){if(win){pay(b[key],nu,de);log(`${name} hits (+${Math.floor(b[key]*nu/de)})`,'win');}else log(`${name} loses (-${b[key]})`,'lose');b[key]=0;}}
+
+function resolve(t,d1,d2){
+  const b=state.bets,pair=(d1===d2);
+  // one-roll center
+  if(b.field>0){if([2,3,4,9,10,11,12].includes(t)){const r=t===2?[2,1]:t===12?[3,1]:[1,1];pay(b.field,r[0],r[1]);log(`Field hits ${t} (+${Math.floor(b.field*r[0]/r[1])})`,'win');}else log(`Field loses on ${t} (-${b.field})`,'lose');b.field=0;}
+  oneRoll('anyseven',t===7,4,1,'Any Seven');
+  oneRoll('anycraps',[2,3,12].includes(t),7,1,'Any Craps');
+  oneRoll('two',t===2,30,1,'2'); oneRoll('twelve',t===12,30,1,'12');
+  oneRoll('three',t===3,15,1,'3'); oneRoll('eleven',t===11,15,1,'Yo 11');
+  // hardways
+  for(const n of [4,6,8,10]){if(b.hard[n]>0){
+    if(t===n&&pair){const r=(n===4||n===10)?7:9;pay(b.hard[n],r,1);log(`Hard ${n} hits! (+${b.hard[n]*r})`,'win');b.hard[n]=0;}
+    else if((t===n&&!pair)||t===7){log(`Hard ${n} loses (${t===7?'7':'easy '+n}) (-${b.hard[n]})`,'lose');b.hard[n]=0;}}}
+
+  if(state.phase==='comeout'){
+    if(t===7||t===11){if(b.pass>0){payWin(b.pass,1,1);log(`PASS wins on ${t} (+${b.pass}, bet stays up)`,'win');why(`A 7 or 11 on the come-out wins even money — and your $${b.pass} Pass Line bet rides for the next roll. You don't re-bet it.`);}
+      if(b.dontpass>0){log(`Don't Pass loses on ${t} (-${b.dontpass})`,'lose');b.dontpass=0;}call(`Winner ${t}!`);react('cheer');}
+    else if([2,3,12].includes(t)){if(b.pass>0){log(`PASS loses craps ${t} (-${b.pass})`,'lose');b.pass=0;why('2, 3 or 12 on the come-out is "craps" — the Pass Line loses and that chip is taken. Put a fresh one down.');}
+      if(b.dontpass>0){if(t===12){state.bank+=b.dontpass;log("Don't Pass pushes on 12");}else{pay(b.dontpass,1,1);log(`Don't Pass wins ${t} (+${b.dontpass})`,'win');}b.dontpass=0;}call(`Craps ${t}.`);}
+    else{state.phase='point';state.point=t;call(`${shooter()==='You'?'Your':shooter()+"'s"} point is ${t}, ${t} is the point.`);why(`A box number on the come-out becomes the POINT and the puck flips ON. Your Pass Line is now locked to the ${t} — you can't take it down, but you SHOULD back it with Odds.`);react('flavor');}
+  } else {
+    // pending come / don't come
+    if(b.comePending>0){if(t===7||t===11){pay(b.comePending,1,1);log(`Come wins on ${t} (+${b.comePending})`,'win');}
+      else if([2,3,12].includes(t)){log(`Come loses craps ${t} (-${b.comePending})`,'lose');}
+      else{b.comePoints[t]+=b.comePending;log(`Come travels to ${t}`);}b.comePending=0;}
+    if(b.dontComePending>0){if(t===2||t===3){pay(b.dontComePending,1,1);log(`Don't Come wins ${t} (+${b.dontComePending})`,'win');}
+      else if(t===12){state.bank+=b.dontComePending;log("Don't Come pushes 12");}
+      else if(t===7||t===11){log(`Don't Come loses ${t} (-${b.dontComePending})`,'lose');}
+      else{b.dontComePoints[t]+=b.dontComePending;log(`Don't Come travels to ${t}`);}b.dontComePending=0;}
+    // place
+    for(const n of NUMS){if(b.place[n]>0){if(t===n){const r=placeR(n);payWin(b.place[n],r[0],r[1]);log(`Place ${n} hits (+${Math.floor(b.place[n]*r[0]/r[1])}, stays working)`,'win');why(`Your Place ${n} was paid and STAYS up — it keeps winning every time ${n} rolls, until a 7 ends it.`);}else if(t===7){log(`Place ${n} loses on 7 (-${b.place[n]})`,'lose');b.place[n]=0;}}}
+    // come / dc points
+    if(t!==7){for(const n of NUMS){
+      if(b.comePoints[n]>0&&t===n){pay(b.comePoints[n],1,1);log(`Come point ${n} wins (+${b.comePoints[n]})`,'win');b.comePoints[n]=0;}
+      if(b.dontComePoints[n]>0&&t===n){log(`Don't Come ${n} loses (-${b.dontComePoints[n]})`,'lose');b.dontComePoints[n]=0;}}}
+    // pass / odds / dontpass
+    if(t===state.point){
+      const hadPass=b.pass>0,hadOdds=b.passOdds>0;
+      if(b.pass>0){payWin(b.pass,1,1);log(`PASS wins — point ${t} made! (+${b.pass}, line stays up)`,'win');}
+      if(b.passOdds>0){const[nu,de]=oddsRatio(state.point);pay(b.passOdds,nu,de);log(`Odds win (+${Math.floor(b.passOdds*nu/de)})`,'win');b.passOdds=0;}
+      if(b.dontpass>0){log(`Don't Pass loses — point made (-${b.dontpass})`,'lose');b.dontpass=0;}
+      if(hadPass)why(`Point made! Your Pass Line bet stays on the line for the new come-out — don't re-bet it.${hadOdds?' Your Odds were returned (Odds always come down on a decision), so re-lay them once the new point is set.':''}`);
+      call(`Winner ${t}! Point made! Same shooter stays on.`);react('cheer');state.phase='comeout';state.point=null;
+    } else if(t===7){
+      const hit=b.pass>0||b.passOdds>0;
+      if(b.pass>0){log(`PASS loses — seven out (-${b.pass})`,'lose');b.pass=0;}
+      if(b.passOdds>0){log(`Odds lose — seven out (-${b.passOdds})`,'lose');b.passOdds=0;}
+      for(const n of NUMS){if(b.comePoints[n]>0){log(`Come ${n} loses on 7 (-${b.comePoints[n]})`,'lose');b.comePoints[n]=0;}
+        if(b.dontComePoints[n]>0){pay(b.dontComePoints[n],1,1);log(`Don't Come ${n} wins on 7 (+${b.dontComePoints[n]})`,'win');b.dontComePoints[n]=0;}}
+      if(b.dontpass>0){pay(b.dontpass,1,1);log(`Don't Pass WINS — seven out (+${b.dontpass})`,'win');b.dontpass=0;}
+      react('groan');
+      why('A 7 after the point is a "seven-out" — it clears the table at once: Pass, Odds, Place and Come all lose. Only the Don\'t (dark side) bets win. The dice now pass to the next shooter, and you start a fresh Pass Line bet.');
+      advanceShooter();const ns=shooter();
+      call(`Seven out — line away! Dice pass to ${ns}.`);
+      if(state.life&&isYourTurn())why('The dice came around to YOU — you\'re the shooter now. Pick them up with ONE hand and toss so they hit the far back wall. (You still bet the same way; shooting is just etiquette.)');
+      state.phase='comeout';state.point=null;
+    }
+  }
+  state.rolls++;
+}
+function roll(){const pb=state.phase,hadPass=state.bets.pass>0;
+  const d1=1+Math.floor(Math.random()*6),d2=1+Math.floor(Math.random()*6),t=d1+d2;
+  drawDie('die1',d1);drawDie('die2',d2);$('rollTxt').textContent=`${d1} + ${d2} = ${t}`;
+  resolve(t,d1,d2);
+  if(coachOn){ if(pb==='comeout'&&hadPass&&[2,3,7,11,12].includes(t))coachRounds++;
+    else if(pb==='point'&&state.phase==='comeout')coachRounds++; }
+  render();afterAction();}
+
+// ---- render ----
+function drawDie(id,v){const m={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+  let h='';for(let i=0;i<9;i++)h+=`<span class="pip ${m[v].includes(i)?'':'hide'}"></span>`;$(id).innerHTML=h;}
+function renderNumbers(){const c=$('numbers');c.innerHTML='';
+  for(const n of NUMS){const b=state.bets,isP=state.point===n;
+    const d=document.createElement('div');d.className='z num'+(isP?' point':'');d.dataset.bet='place'+n;
+    let tags='';if(b.place[n]>0)tags+=`<span class="tag place">$${b.place[n]}</span>`;
+    if(b.comePoints[n]>0)tags+=`<span class="tag come">C$${b.comePoints[n]}</span>`;
+    if(b.dontComePoints[n]>0)tags+=`<span class="tag dc">DC$${b.dontComePoints[n]}</span>`;
+    d.innerHTML=`${isP?'<span class="puck">ON</span>':''}<div class="n">${n===6?'SIX':n===9?'NINE':n}</div>${tags}`;
+    d.addEventListener('click',()=>place('place'+n));c.appendChild(d);}}
+function setAmt(bet,v){const e=document.querySelector(`.z[data-bet="${bet}"] .amt`);if(!e)return;
+  if(v>0){e.style.display='';e.textContent='$'+v;}else e.style.display='none';}
+function render(){
+  $('bank').textContent=fmt(state.bank);$('bank').className='bank'+(state.bank<state.chip?' low':'');
+  $('ontable').textContent=fmt(onTable());
+  const b=state.bets;
+  ['pass','dontpass','field','come','dontcome','anyseven','anycraps','two','three','eleven','twelve'].forEach(k=>setAmt(k, k==='come'?b.comePending:k==='dontcome'?b.dontComePending:b[k]));
+  setAmt('odds',b.passOdds);
+  for(const n of [4,6,8,10])setAmt('hard'+n,b.hard[n]);
+  document.querySelector('[data-bet="pass"]').classList.toggle('off',state.phase!=='comeout');
+  document.querySelector('[data-bet="dontpass"]').classList.toggle('off',state.phase!=='comeout');
+  document.querySelector('[data-bet="odds"]').classList.toggle('off',state.phase!=='point');
+  document.querySelector('[data-bet="come"]').classList.toggle('off',state.phase!=='point');
+  document.querySelector('[data-bet="dontcome"]').classList.toggle('off',state.phase!=='point');
+  renderNumbers();renderShooter();
+  $('rollBtn').textContent = (state.life&&!isYourTurn()) ? `🎲 Roll for ${shooter()}` : '🎲 Roll — you shoot';
+  hint();coachUpdate();
+}
+function hint(){let h='';const b=state.bets;
+  if(state.phase==='comeout')h=(b.pass===0&&b.dontpass===0)?'🟢 <b>Come-out roll</b> (puck OFF). Put a chip on the <b>PASS LINE</b>.':'Bet down — hit <b>🎲 Roll</b>. 7 or 11 wins now; a box number becomes your point.';
+  else h=(b.passOdds===0&&b.pass>0)?`⭐ Point is <b>${state.point}</b>. Click <b>ODDS</b> to back the line (0% edge).`:`Chasing the <b>${state.point}</b> — roll it again before a 7. (Don't say the S-word.)`;
+  $('hint').innerHTML=h;}
+
+// ---- wiring ----
+document.querySelectorAll('.z[data-bet]').forEach(z=>{if(!z.classList.contains('num'))z.addEventListener('click',()=>place(z.dataset.bet));});
+document.querySelectorAll('.chip-btn').forEach(c=>c.addEventListener('click',()=>{state.chip=+c.dataset.v;document.querySelectorAll('.chip-btn').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');$('chipLbl').textContent='$'+state.chip;render();}));
+$('rollBtn').addEventListener('click',roll);
+$('clearBtn').addEventListener('click',clearBets);
+$('rebuy').addEventListener('click',()=>{Object.assign(state,{bank:300,phase:'comeout',point:null,rolls:0,bets:fresh(),shooterIdx:0});window.__diceQ=[];$('log').innerHTML='';$('rollTxt').textContent='';drawDie('die1',1);drawDie('die2',1);call('Fresh table. Coming out!');render();});
+
+// ================= TRAINER MODE (Pass + Odds discipline drill) =================
+let coachOn=false, coachStart=300, coachRounds=0;
+function coachTarget(){const b=state.bets;
+  if(state.phase==='comeout')
+    return b.pass===0 ? {sel:'[data-bet="pass"]',msg:`① <b>Come-out roll.</b> Click the PASS LINE ($${state.chip}).`}
+                      : {sel:'#rollBtn',msg:'② Pass Line is set (it <b>rode over</b> if you just won — you don’t re-bet). Click <b>Roll</b>.'};
+  return b.passOdds===0 ? {sel:'#oddsZone',msg:`③ Point is <b>${state.point}</b>. Click <b>ODDS</b> to back your line (match your $${state.chip} — the 0%-edge bet).`}
+                        : {sel:'#rollBtn',msg:`④ Click <b>Roll</b> — make the <b>${state.point}</b> before a 7.`};
+}
+function strayAmt(){const b=state.bets;let s=b.field+b.comePending+b.dontComePending+b.dontpass+b.anyseven+b.anycraps+b.two+b.three+b.eleven+b.twelve;
+  for(const n of NUMS)s+=b.place[n];for(const n of [4,6,8,10])s+=b.hard[n];return s;}
+function coachUpdate(){
+  if(!coachOn)return;
+  const tg=coachTarget(),net=(state.bank+onTable())-coachStart,stray=strayAmt();
+  let disc=`Rounds drilled: <b>${coachRounds}</b> &nbsp;·&nbsp; Net: <b>${net>=0?'+':'−'}$${Math.abs(net)}</b>`;
+  if(net<=-0.40*coachStart) disc+=' &nbsp;·&nbsp; 🛑 <b>Down 40% — this is where a disciplined player walks.</b>';
+  else if(net>=0.50*coachStart) disc+=' &nbsp;·&nbsp; 🎯 <b>Up 50% — lock it up and walk. That’s the win.</b>';
+  const warn = stray>0 ? `⚠ You’ve got $${stray} on off-plan bets. The routine is <b>Pass + Odds only</b> — click “Clear removable bets”.` : '';
+  $('coachBar').innerHTML=`<div class="ctop">🎓 ${tg.msg}</div>`+(warn?`<div class="cwarn">${warn}</div>`:'')+`<div class="cstat">${disc}</div>`;
+  const el=document.querySelector(tg.sel);
+  if(el){const r=el.getBoundingClientRect(),ring=$('coachRing');ring.style.display='block';
+    ring.style.left=(r.left-5)+'px';ring.style.top=(r.top-5)+'px';ring.style.width=(r.width+10)+'px';ring.style.height=(r.height+10)+'px';}
+}
+function startTrainer(){
+  if($('tour').style.display==='block')endTour();
+  Object.assign(state,{bank:300,phase:'comeout',point:null,rolls:0,bets:fresh(),shooterIdx:0});window.__diceQ=[];
+  $('log').innerHTML='';drawDie('die1',1);drawDie('die2',1);
+  coachOn=true;coachStart=state.bank;coachRounds=0;
+  $('coachBar').style.display='block';$('startTrainer').textContent='■ Stop Trainer';
+  call('Trainer on — follow the gold prompt. Same routine, every round, until it’s automatic.');
+  render();
+}
+function stopTrainer(){coachOn=false;$('coachBar').style.display='none';$('coachRing').style.display='none';$('startTrainer').textContent='🎓 Trainer Mode';call('Trainer off.');}
+$('startTrainer').addEventListener('click',()=>coachOn?stopTrainer():startTrainer());
+$('toggleLife').addEventListener('click',()=>{state.life=!state.life;if(!state.life)state.shooterIdx=0;
+  $('toggleLife').textContent='👥 Players: '+(state.life?'ON':'OFF');
+  call(state.life?'Other players join — dice will rotate on a seven-out.':'Solo mode — you shoot every roll.');render();});
+
+// ================= LIVE GUIDED WALKTHROUGH =================
+const TOUR=[
+ {sel:'#felt',title:'A real-style layout',html:'This is printed like an actual craps table end — and the <b>same layout is mirrored</b> on the far side so the other dealer can serve players there. The cluttered box in the middle is the proposition area. Let’s meet the crew.'},
+ {sel:'#bk-stick',title:'The stickman',html:'Stands across from the boxman, pushes the dice to the shooter with a stick, and <b>calls every roll</b>. The voice of the table.'},
+ {sel:'#bk-box',title:'The boxman',html:'The only one <b>seated</b> — center of the table. He banks the chips, watches everything, and settles disputes. You hand him nothing directly.'},
+ {sel:'#bk-dl',title:'Your dealers',html:'Two base dealers flank the boxman. <b>These are the people you talk to</b> — they take bets you can’t reach and pay your winners. "I’m new, can you help?" is totally fine to say.'},
+ {sel:'#bank',title:'Buying in',html:'At a real table you’d lay <b>cash flat on the felt</b> (never hand it over) and say <b>"change, please."</b> Here you start with $300 in chips. Pick a chip value on the right — $5 is selected.'},
+ {sel:'.num.point,#numbers',title:'Read the puck',html:'No puck is ON a number yet, so this is a <b>come-out roll</b> — the start of a round. Every round begins here.'},
+ {sel:'[data-bet="pass"]',title:'Your first bet: PASS LINE',html:'The simplest, lowest-edge bet. <b>Click the PASS LINE</b> to put your $5 down.',type:'do',done:()=>state.bets.pass>0},
+ {sel:'#rollBtn',title:'You’re the shooter',html:'Throw the dice — <b>click Roll</b>. On the come-out, 7 or 11 wins instantly; 2/3/12 loses; anything else sets a "point." (We’ll guide the dice for this lesson.)',type:'do',roll:true,rig:[3,3]},
+ {sel:'.num.point',title:'Point established: 6',html:'You rolled a <b>6</b>, so it becomes <b>the point</b> — the puck flips to <b>ON</b> and sits on the 6. Your goal flips too: now you need to roll another 6 <b>before</b> a 7.'},
+ {sel:'#oddsZone',title:'Take Odds — the best bet',html:'Now that a point is set you can back your line with <b>Odds</b>, which pay true odds with a <b>0% house edge</b>. <b>Click ODDS.</b>',type:'do',done:()=>state.bets.passOdds>0},
+ {sel:'#rollBtn',title:'Roll again',html:'Chase the 6. <b>Click Roll.</b>',type:'do',roll:true,rig:[5,3]},
+ {sel:'#rollTxt',title:'A "nothing" roll',html:'You rolled an <b>8</b> — not your point, not a 7. Nothing happens to the line; the shooter just keeps going. Most rolls look like this.'},
+ {sel:'#rollBtn',title:'Roll for the point',html:'One more. <b>Click Roll.</b>',type:'do',roll:true,rig:[4,2]},
+ {sel:'#bank',title:'Winner! Point made 🎉',html:'You hit the <b>6</b> before a 7. Pass paid even money and your Odds paid true odds. Notice your <b>$5 Pass Line chip stays on the line</b> for the next come-out — at a real table it rides, you don’t re-bet it. (Odds come down on a win, so you re-lay those.) Your rack = "Bankroll"; live chips = "On table".'},
+ {sel:'#props',title:'Avoid the middle',html:'The center props — hardways, Any Seven (a brutal <b>~16.7%</b> house edge), the 2/3/11/12 — look flashy and the stickman hypes them, but they’re the <b>worst bets on the table</b>. Skip them.'},
+ {sel:'#felt',title:'That’s the game',html:'Come-out → set a point → chase it → win or seven-out. Bet the Pass Line, take Odds, ignore the center, tip the crew, and never say "seven."'},
+ {sel:'#startTrainer',title:'Next: drill it until it’s muscle memory',html:'Now tap <b>🎓 Trainer Mode</b>. It runs the same routine with real, random dice and a gold prompt pointing at exactly what to do next — round after round, until you stop reading the prompts. <b>That</b> is how you walk up to a real table and look like a regular.',last:true},
+];
+let tStep=-1, tBase=0;
+function startTour(){if(coachOn)stopTrainer();Object.assign(state,{bank:300,phase:'comeout',point:null,rolls:0,bets:fresh(),shooterIdx:0});window.__diceQ=[];$('log').innerHTML='';drawDie('die1',1);drawDie('die2',1);render();tStep=-1;$('tour').style.display='block';nextStep();}
+function endTour(){$('tour').style.display='none';tStep=-1;window.__diceQ=[];call('Walkthrough done — free play!');}
+function nextStep(){tStep++;if(tStep>=TOUR.length){endTour();return;}showStep();}
+function showStep(){
+  const s=TOUR[tStep];
+  if(s.rig)rig(s.rig[0],s.rig[1]);
+  if(s.type==='do'&&s.roll)tBase=state.rolls;
+  const el=document.querySelector(s.sel)||document.querySelector('#felt');
+  const r=el.getBoundingClientRect();
+  const spot=$('spot');
+  spot.style.left=(r.left-6)+'px';spot.style.top=(r.top-6)+'px';spot.style.width=(r.width+12)+'px';spot.style.height=(r.height+12)+'px';
+  const tip=$('tip');
+  const isDo=s.type==='do';
+  tip.innerHTML=`<h3>${s.title}</h3><p>${s.html}</p>`+
+    `<div class="ctl"><span class="prog">Step ${tStep+1} / ${TOUR.length}</span>`+
+    (isDo?`<span class="youmove">👆 your move</span>`:`<button class="primary" id="tnext">${s.last?'Finish':'Next ▸'}</button>`)+
+    `</div><div style="margin-top:8px;text-align:right;"><button class="ghost" id="tskip" style="padding:4px 9px;font-size:11px;">Skip tour</button></div>`;
+  // position tooltip: below if room, else above; clamp horizontally
+  const tw=330, th=tip.offsetHeight||170;
+  let top=r.bottom+12; if(top+th>window.innerHeight-8)top=Math.max(8,r.top-th-12);
+  let left=r.left; if(left+tw>window.innerWidth-8)left=window.innerWidth-tw-8; if(left<8)left=8;
+  tip.style.top=top+'px';tip.style.left=left+'px';
+  const nb=$('tnext');if(nb)nb.onclick=nextStep;
+  $('tskip').onclick=endTour;
+}
+function afterAction(){
+  if(tStep<0||tStep>=TOUR.length)return;const s=TOUR[tStep];if(s.type!=='do')return;
+  const done = s.roll ? (state.rolls>tBase) : (s.done&&s.done());
+  if(done)nextStep(); // advance as soon as the action completes (keeps rigged dice in sync)
+}
+$('startTour').addEventListener('click',startTour);
+window.addEventListener('resize',()=>{if(tStep>=0)showStep();if(coachOn)coachUpdate();});
+
+drawDie('die1',1);drawDie('die2',1);
+call('Welcome! Click ▶ Start Live Walkthrough, or bet the Pass Line.');
+render();
+
+// ---- first-time welcome funnel ----
+function seen(){try{return localStorage.getItem('crapsSeen')==='1'}catch(e){return false}}
+function markSeen(){try{localStorage.setItem('crapsSeen','1')}catch(e){}}
+function dismissWelcome(){$('welcome').classList.remove('open');markSeen();}
+if(!seen())$('welcome').classList.add('open');
+$('welcomeTour').addEventListener('click',()=>{dismissWelcome();startTour();});
+$('welcomeSkip').addEventListener('click',dismissWelcome);
+
+// PWA: register the offline service worker (skipped when opened as a bare file://)
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
